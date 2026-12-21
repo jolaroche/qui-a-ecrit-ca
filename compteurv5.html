@@ -145,7 +145,10 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .yph-progress-fill.almost{background:var(--gold)}
 .yph-progress-fill.done{background:var(--green)}
 .yph-progress-marker{position:absolute;right:0;top:-3px;width:2px;height:11px;background:rgba(240,232,213,.25);border-radius:1px}
-.yph-prog-label{display:flex;justify-content:space-between;margin-top:4px;font-size:0.58rem;color:var(--cream-faint)}
+.yph-prog-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px;font-size:0.58rem;color:var(--cream-faint)}
+.yph-remain{font-size:0.85rem;color:var(--cream-dim)}
+.yph-remain strong{font-family:'Fraunces',serif;font-weight:900;font-size:1.35rem}
+.yph-remain.done{font-weight:700;color:var(--green)}
 
 /* ---- END SCREEN ---- */
 #screen-end{padding-bottom:40px}
@@ -769,12 +772,12 @@ function renderYams(){
       </div>
       <div class="yph-progress-wrap">
         <div class="yph-progress-track">
-          <div class="yph-progress-fill ${fillClass}" id="yprog-${p.id}" style="width:${fillPct}%"></div>
+          <div class="yph-progress-fill ${fillClass}" id="yprog-${p.id}" style="width:${fillPct}%;background:${bonusColor(supScore)}"></div>
           <div class="yph-progress-marker"></div>
         </div>
         <div class="yph-prog-label">
           <span id="yprog-lbl-${p.id}">${supScore}/63 section haute</span>
-          <span>${bonus?'✓ Bonus accordé':'Bonus à 63'}</span>
+          <span class="yph-remain ${bonus?'done':''}" id="yrem-${p.id}">${bonusRemainHtml(supScore)}</span>
         </div>
       </div>
       ${tbl}
@@ -782,6 +785,16 @@ function renderYams(){
     list.appendChild(card);
   });
   refreshYamsEnd();
+}
+
+// rouge à 0, orange, jaune, puis vert à l'approche des 63
+function bonusColor(sup){
+  return `hsl(${Math.round(Math.min(sup,63)/63*130)},65%,48%)`;
+}
+
+function bonusRemainHtml(sup){
+  const r=63-sup;
+  return r>0?`Encore <strong style="color:${bonusColor(sup)}">${r}</strong> pt${r>1?'s':''} pour le bonus`:'✓ Bonus accordé';
 }
 
 function calcYamsBreakdown(p){
@@ -822,9 +835,11 @@ function updateYams(pId,rowId,val){
   const fillPct=Math.min(100,Math.round((supScore/63)*100));
   const fillClass=supScore>=63?'done':supScore>=45?'almost':'';
   const progEl=document.getElementById(`yprog-${pId}`);
-  if(progEl){progEl.style.width=fillPct+'%';progEl.className=`yph-progress-fill ${fillClass}`;}
+  if(progEl){progEl.style.width=fillPct+'%';progEl.style.background=bonusColor(supScore);progEl.className=`yph-progress-fill ${fillClass}`;}
   const lblEl=document.getElementById(`yprog-lbl-${pId}`);
   if(lblEl)lblEl.textContent=`${supScore}/63 section haute`;
+  const remEl=document.getElementById(`yrem-${pId}`);
+  if(remEl){remEl.innerHTML=bonusRemainHtml(supScore);remEl.className=`yph-remain ${bonus?'done':''}`;}
   refreshYamsEnd();
 }
 
